@@ -21,7 +21,6 @@ def listar():
         return render_template('listar.html', objeto=objeto, datos=datos)
     return render_template('listar.html', datos=None)
 
-
 @app.route('/agregar', methods=['GET', 'POST'])
 def agregar():
     if request.method == 'POST':
@@ -29,15 +28,18 @@ def agregar():
         id_objeto = request.form.get('id_objeto')
         key = f"{objeto}:{id_objeto}"
 
-        campos = {k: v for k, v in request.form.items() if k.startswith('campo_') and v}
-        valores = {k.replace('campo_', ''): v for k, v in campos.items()}
+        campos = request.form.getlist('campo_nombre[]')
+        valores = request.form.getlist('valor_nombre[]')
 
-        if valores:
-            r.hset(key, mapping=valores)
+        if campos and valores and len(campos) == len(valores):
+            mapping = {campo: valor for campo, valor in zip(campos, valores)}
+            r.hset(key, mapping=mapping)
             flash(f"Registro '{key}' agregado correctamente.", "success")
             return redirect(url_for('index'))
         else:
-            flash("Debe ingresar al menos un campo.", "warning")
+            flash("Debe ingresar al menos un campo y un valor.", "warning")
+            return redirect(url_for('index'))
+
     return render_template('agregar.html')
 
 
